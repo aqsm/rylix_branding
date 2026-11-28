@@ -42,8 +42,11 @@ PLANS = {
 		],
 		"max_users": 2,
 	},
-	"suite": {"label": "Suite", "block_modules": [], "hide_workspaces": [], "max_users": 0},
-	"crm": {"label": "CRM", "block_modules": [], "hide_workspaces": [], "max_users": 0},
+	# Full ERP: every ERPNext module (Books, Inventory, Buying, Selling, Manufacturing,
+	# Projects, Assets, Support...).
+	"pro": {"label": "Pro", "block_modules": [], "hide_workspaces": [], "max_users": 10},
+	# Full ERP plus Rylix CRM and Rylix People (HR and payroll). 0 = no user cap.
+	"enterprise": {"label": "Enterprise", "block_modules": [], "hide_workspaces": [], "max_users": 0},
 }
 
 # Users that never count toward a plan and never get a module profile.
