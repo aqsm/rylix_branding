@@ -40,11 +40,26 @@ PLANS = {
 			"Support",
 			"Assets",
 		],
-		"max_users": 2,
+		"max_users": 3,
 	},
-	# Full ERP: every ERPNext module (Books, Inventory, Buying, Selling, Manufacturing,
-	# Projects, Assets, Support...).
-	"pro": {"label": "Pro", "block_modules": [], "hide_workspaces": [], "max_users": 10},
+	# "Business" in the pricing study (T186): full Books, selling, buying, stock, point of
+	# sale, banking. Manufacturing, projects, assets, quality, maintenance, subcontracting,
+	# CRM and helpdesk stay Enterprise-only. CRM and HR are paid add-ons (installed apps).
+	"pro": {
+		"label": "Pro",
+		"block_modules": [
+			"CRM",
+			"Projects",
+			"Manufacturing",
+			"Support",
+			"Assets",
+			"Maintenance",
+			"Quality Management",
+			"Subcontracting",
+		],
+		"hide_workspaces": ["CRM", "Manufacturing", "Projects", "Quality", "Support", "Assets"],
+		"max_users": 20,
+	},
 	# Full ERP plus Rylix CRM and Rylix People (HR and payroll). 0 = no user cap.
 	"enterprise": {"label": "Enterprise", "block_modules": [], "hide_workspaces": [], "max_users": 0},
 }
