@@ -18,3 +18,11 @@ website_context = {
 
 after_install = "rylix_branding.setup.apply_branding"
 after_migrate = "rylix_branding.setup.apply_branding"
+
+# Lebanese VAT is 11%; ERPNext's setup data seeds 10%
+doc_events = {
+	"Account": {"before_insert": "rylix_branding.lebanon.fix_vat_account"},
+	"Sales Taxes and Charges Template": {"before_insert": "rylix_branding.lebanon.fix_tax_template"},
+	"Purchase Taxes and Charges Template": {"before_insert": "rylix_branding.lebanon.fix_tax_template"},
+	"Item Tax Template": {"before_insert": "rylix_branding.lebanon.fix_tax_template"},
+}
