@@ -1,0 +1,9 @@
+/* Rylix brand colour. Placeholder until the final palette is chosen. */
+:root {
+	--rylix-primary: #1f4fd8;
+}
+.btn-primary,
+.btn-primary:hover {
+	background-color: var(--rylix-primary);
+	border-color: var(--rylix-primary);
+}

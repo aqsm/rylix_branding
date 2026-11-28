@@ -1,0 +1,20 @@
+app_name = "rylix_branding"
+app_title = "Rylix Suite"
+app_publisher = "Rylix"
+app_description = "Rylix Suite branding for Frappe sites"
+app_email = "hello@rylix.io"
+app_license = "mit"
+
+app_logo_url = "/assets/rylix_branding/images/rylix-logo.svg"
+
+# Desk styling (colours only; layout stays upstream)
+app_include_css = "/assets/rylix_branding/css/rylix.css"
+web_include_css = "/assets/rylix_branding/css/rylix.css"
+
+website_context = {
+	"favicon": "/assets/rylix_branding/images/rylix-favicon.svg",
+	"splash_image": "/assets/rylix_branding/images/rylix-logo.svg",
+}
+
+after_install = "rylix_branding.setup.apply_branding"
+after_migrate = "rylix_branding.setup.apply_branding"
