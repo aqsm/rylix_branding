@@ -17,7 +17,7 @@ website_context = {
 }
 
 after_install = "rylix_branding.setup.apply_branding"
-after_migrate = "rylix_branding.setup.apply_branding"
+after_migrate = ["rylix_branding.setup.apply_branding", "rylix_branding.plans.apply_plan"]
 
 # Lebanese VAT is 11%; ERPNext's setup data seeds 10%
 doc_events = {
@@ -25,4 +25,9 @@ doc_events = {
 	"Sales Taxes and Charges Template": {"before_insert": "rylix_branding.lebanon.fix_tax_template"},
 	"Purchase Taxes and Charges Template": {"before_insert": "rylix_branding.lebanon.fix_tax_template"},
 	"Item Tax Template": {"before_insert": "rylix_branding.lebanon.fix_tax_template"},
+	# Plan limits (see plans.py)
+	"User": {
+		"before_insert": "rylix_branding.plans.user_before_insert",
+		"validate": "rylix_branding.plans.user_validate",
+	},
 }
