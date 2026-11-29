@@ -165,3 +165,51 @@ def user_validate(doc, method=None):
 			_("Your plan includes {0} users. Upgrade your plan to add more.").format(limit),
 			title=_("User limit reached"),
 		)
+
+
+def create_owner(email, full_name="", password=None):
+	"""Create the customer's own login (System Manager). Called by the owner console."""
+	if frappe.db.exists("User", email):
+		return email
+	first, _sep, last = (full_name or email.split("@")[0]).partition(" ")
+	user = frappe.get_doc(
+		{
+			"doctype": "User",
+			"email": email,
+			"first_name": first,
+			"last_name": last,
+			"user_type": "System User",
+			"send_welcome_email": 0,
+			"new_password": password,
+		}
+	)
+	user.insert(ignore_permissions=True)
+	user.add_roles("System Manager")
+	frappe.db.commit()
+	return email
+
+
+def usage():
+	"""Numbers the owner console reads back: enabled users and database size."""
+	users = frappe.db.count(
+		"User", {"enabled": 1, "user_type": "System User", "name": ("not in", SYSTEM_USERS)}
+	)
+	size = frappe.db.sql(
+		"""select coalesce(sum(data_length + index_length), 0) / 1048576
+		from information_schema.tables where table_schema = %s""",
+		frappe.conf.db_name,
+	)[0][0]
+	name, _plan = current_plan()
+	return {"plan": name, "users": users, "db_size_mb": round(float(size), 1)}
+
+
+def recent_errors(since=None, limit=200):
+	"""This site's Error Log entries since a time, for the owner console's error tracking."""
+	filters = {"creation": (">", since)} if since else {}
+	return frappe.get_all(
+		"Error Log",
+		filters=filters,
+		fields=["name", "creation", "method", "error"],
+		order_by="creation asc",
+		limit=int(limit),
+	)
