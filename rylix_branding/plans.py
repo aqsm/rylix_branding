@@ -64,8 +64,39 @@ PLANS = {
 	"enterprise": {"label": "Enterprise", "block_modules": [], "hide_workspaces": [], "max_users": 0},
 }
 
+# Framework lockdown, on every plan: customers run the business apps, not the framework.
+# Blocked for customer users (their module profile); Users, Printing, Email, Contacts and
+# Data (import) stay open so a customer admin can run their own team and documents.
+LOCKDOWN_MODULES = [
+	"Build",
+	"Custom",
+	"Studio",
+	"Automation",
+	"Integrations",
+	"Website",
+	"Flow",
+	"Workflow",
+	"ERPNext Integrations",
+	"EDI",
+	"Telephony",
+]
+LOCKDOWN_WORKSPACES = ["Build", "Automation", "Integrations", "Website", "Flow", "System"]
+# Roles that open the framework's customisation and scripting; removed from customer users.
+LOCKDOWN_ROLES = ("Script Manager", "Workspace Manager", "Website Manager")
+
+# Point of Sale on every plan (owner decision, 30 Nov 2026): this workspace is never hidden.
+POS_WORKSPACE = "Point of Sale"
+
 # Users that never count toward a plan and never get a module profile.
 SYSTEM_USERS = ("Administrator", "Guest")
+
+
+def plan_blocks(plan):
+	return list(dict.fromkeys(plan["block_modules"] + LOCKDOWN_MODULES))
+
+
+def plan_hidden_workspaces(plan):
+	return list(dict.fromkeys(plan["hide_workspaces"] + LOCKDOWN_WORKSPACES))
 
 
 def current_plan():
@@ -91,20 +122,23 @@ def apply_plan():
 	if not plan:
 		return
 
-	profile = None
-	if plan["block_modules"]:
-		profile = _upsert_module_profile(plan)
-		for user in frappe.get_all(
-			"User",
-			filters={"user_type": "System User", "name": ("not in", SYSTEM_USERS)},
-			pluck="name",
-		):
-			doc = frappe.get_doc("User", user)
-			doc.module_profile = profile
-			_copy_blocks(doc, profile).save(ignore_permissions=True)
+	from rylix_branding.setup import ensure_pos_workspace
 
+	ensure_pos_workspace()
+
+	profile = _upsert_module_profile(plan)
+	for user in frappe.get_all(
+		"User",
+		filters={"user_type": "System User", "name": ("not in", SYSTEM_USERS)},
+		pluck="name",
+	):
+		doc = frappe.get_doc("User", user)
+		doc.module_profile = profile
+		_copy_blocks(doc, profile).save(ignore_permissions=True)  # validate strips locked roles
+
+	hide = plan_hidden_workspaces(plan)
 	for ws in frappe.get_all("Workspace", filters={"public": 1}, fields=["name", "label"]):
-		hidden = ws.name in plan["hide_workspaces"] or ws.label in plan["hide_workspaces"]
+		hidden = (ws.name in hide or ws.label in hide) and ws.name != POS_WORKSPACE
 		frappe.db.set_value("Workspace", ws.name, "is_hidden", 1 if hidden else 0)
 
 	frappe.db.set_default(APPLIED_KEY, _plan_fingerprint())
@@ -146,7 +180,7 @@ def _upsert_module_profile(plan):
 		else frappe.new_doc("Module Profile")
 	)
 	doc.module_profile_name = name
-	doc.set("block_modules", [{"module": m} for m in plan["block_modules"] if m in existing])
+	doc.set("block_modules", [{"module": m} for m in plan_blocks(plan) if m in existing])
 	doc.save(ignore_permissions=True)
 	return doc.name
 
@@ -162,7 +196,7 @@ def _copy_blocks(user_doc, profile):
 def user_before_insert(doc, method=None):
 	"""New users get the plan's module profile."""
 	_name, plan = current_plan()
-	if not plan or not plan["block_modules"] or doc.name in SYSTEM_USERS:
+	if not plan or doc.name in SYSTEM_USERS:
 		return
 	if doc.user_type and doc.user_type != "System User":
 		return
@@ -173,7 +207,11 @@ def user_before_insert(doc, method=None):
 
 
 def user_validate(doc, method=None):
-	"""Stop enabling more system users than the plan allows."""
+	"""Framework lockdown on roles, and stop enabling more system users than the plan allows."""
+	if doc.name not in SYSTEM_USERS and frappe.conf.get("rylix_plan"):
+		kept = [r for r in doc.get("roles") or [] if r.role not in LOCKDOWN_ROLES]
+		if len(kept) != len(doc.get("roles") or []):
+			doc.set("roles", kept)
 	limit = max_users()
 	if not limit or doc.name in SYSTEM_USERS or not doc.enabled or doc.user_type != "System User":
 		return

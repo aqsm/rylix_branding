@@ -33,6 +33,7 @@ def apply_branding():
 	)
 	frappe.db.set_single_value("Navbar Settings", "app_logo", LOGO)
 	apply_renames()
+	ensure_pos_workspace()
 	frappe.clear_cache()
 
 
@@ -55,3 +56,56 @@ def apply_renames():
 						"translated_text": target,
 					}
 				).insert(ignore_permissions=True)
+
+
+POS_SHORTCUTS = [
+	("Point of Sale", "Page", "point-of-sale"),
+	("POS Invoice", "DocType", "POS Invoice"),
+	("POS Profile", "DocType", "POS Profile"),
+	("Open Till", "DocType", "POS Opening Entry"),
+	("Close Till", "DocType", "POS Closing Entry"),
+	("Items", "DocType", "Item"),
+]
+
+
+def ensure_pos_workspace():
+	"""A public "Point of Sale" workspace on every plan (owner decision, 30 Nov 2026).
+
+	ERPNext keeps POS inside Accounts and Selling; this gives it one visible place, including on
+	Books Lite where the Stock workspace is hidden. Safe to run repeatedly.
+	"""
+	import json
+
+	name = "Point of Sale"
+	if not frappe.db.exists("DocType", "POS Invoice") or not frappe.db.exists("Module Def", "Selling"):
+		return
+	content = [
+		{"id": "rylixposhd", "type": "header", "data": {"text": '<span class="h4"><b>Point of Sale</b></span>', "col": 12}}
+	] + [
+		{"id": f"rylixpos{i:02d}", "type": "shortcut", "data": {"shortcut_name": label, "col": 4}}
+		for i, (label, _t, _l) in enumerate(POS_SHORTCUTS)
+	]
+	shortcuts = [
+		{"label": label, "type": link_type, "link_to": link_to, "color": "Grey"}
+		for label, link_type, link_to in POS_SHORTCUTS
+		if link_type != "Page" or frappe.db.exists("Page", link_to)
+	]
+	if frappe.db.exists("Workspace", name):
+		doc = frappe.get_doc("Workspace", name)
+	else:
+		doc = frappe.new_doc("Workspace")
+		doc.label = name
+	doc.update(
+		{
+			"title": name,
+			"module": "Selling",
+			"public": 1,
+			"is_hidden": 0,
+			"type": "Workspace",
+			"icon": "monitor",
+			"content": json.dumps(content),
+		}
+	)
+	doc.set("shortcuts", shortcuts)
+	doc.flags.ignore_permissions = True
+	doc.save(ignore_permissions=True)
