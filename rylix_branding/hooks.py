@@ -24,6 +24,10 @@ website_context = {
 after_install = ["rylix_branding.setup.apply_branding", "rylix_branding.plans.apply_plan"]
 after_migrate = ["rylix_branding.setup.apply_branding", "rylix_branding.plans.apply_plan"]
 
+# The plan in site config can arrive after install (Press writes it later): re-check it
+on_session_creation = "rylix_branding.plans.ensure_plan_applied"
+scheduler_events = {"hourly": ["rylix_branding.plans.ensure_plan_applied"]}
+
 # Lebanese VAT is 11%; ERPNext's setup data seeds 10%
 doc_events = {
 	"Account": {"before_insert": "rylix_branding.lebanon.fix_vat_account"},

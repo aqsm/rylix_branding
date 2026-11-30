@@ -107,7 +107,34 @@ def apply_plan():
 		hidden = ws.name in plan["hide_workspaces"] or ws.label in plan["hide_workspaces"]
 		frappe.db.set_value("Workspace", ws.name, "is_hidden", 1 if hidden else 0)
 
+	frappe.db.set_default(APPLIED_KEY, _plan_fingerprint())
 	frappe.clear_cache()
+
+
+APPLIED_KEY = "rylix_applied_plan"
+
+
+def _plan_fingerprint():
+	name = frappe.conf.get("rylix_plan") or ""
+	return f"{name}|{frappe.conf.get('rylix_max_users') or ''}"
+
+
+def ensure_plan_applied(*args, **kwargs):
+	"""Apply the plan if the site config changed since it was last applied.
+
+	Press writes `rylix_plan` into site_config after the apps are installed, so the
+	after_install hook can run before the plan is known. This runs on every login
+	and hourly, and costs one cached default lookup when nothing changed.
+	"""
+	try:
+		if not frappe.conf.get("rylix_plan"):
+			return
+		if frappe.db.get_default(APPLIED_KEY) == _plan_fingerprint():
+			return
+		apply_plan()
+		frappe.db.commit()
+	except Exception:
+		frappe.log_error(title="Rylix: could not apply plan")
 
 
 def _upsert_module_profile(plan):
