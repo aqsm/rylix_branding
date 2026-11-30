@@ -68,7 +68,18 @@ POS_SHORTCUTS = [
 ]
 
 
+POS_WORKSPACE_NAME = "POS"
+
+
 def ensure_pos_workspace():
+	try:
+		_ensure_pos_workspace()
+	except Exception:
+		# Never let the POS workspace block branding or plan limits.
+		frappe.log_error(title="Rylix: could not create the POS workspace")
+
+
+def _ensure_pos_workspace():
 	"""A public "Point of Sale" workspace on every plan (owner decision, 30 Nov 2026).
 
 	ERPNext keeps POS inside Accounts and Selling; this gives it one visible place, including on
@@ -76,11 +87,12 @@ def ensure_pos_workspace():
 	"""
 	import json
 
-	name = "Point of Sale"
+	# Named "POS": a workspace called "Point of Sale" would clash with the point-of-sale page route.
+	name = POS_WORKSPACE_NAME
 	if not frappe.db.exists("DocType", "POS Invoice") or not frappe.db.exists("Module Def", "Selling"):
 		return
 	content = [
-		{"id": "rylixposhd", "type": "header", "data": {"text": '<span class="h4"><b>Point of Sale</b></span>', "col": 12}}
+		{"id": "rylixposhd", "type": "header", "data": {"text": '<span class="h4"><b>Point of Sale (POS)</b></span>', "col": 12}}
 	] + [
 		{"id": f"rylixpos{i:02d}", "type": "shortcut", "data": {"shortcut_name": label, "col": 4}}
 		for i, (label, _t, _l) in enumerate(POS_SHORTCUTS)

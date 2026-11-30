@@ -85,7 +85,7 @@ LOCKDOWN_WORKSPACES = ["Build", "Automation", "Integrations", "Website", "Flow",
 LOCKDOWN_ROLES = ("Script Manager", "Workspace Manager", "Website Manager")
 
 # Point of Sale on every plan (owner decision, 30 Nov 2026): this workspace is never hidden.
-POS_WORKSPACE = "Point of Sale"
+POS_WORKSPACE = "POS"
 
 # Users that never count toward a plan and never get a module profile.
 SYSTEM_USERS = ("Administrator", "Guest")
