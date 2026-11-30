@@ -148,9 +148,22 @@ def apply_plan():
 APPLIED_KEY = "rylix_applied_plan"
 
 
+def _rules_version():
+	"""Changes whenever the plan rules in this file change, so a deploy re-applies them.
+
+	Press updates sites without a migrate when no schema changed, so after_migrate alone
+	does not see new rules; the hourly and login check compares this instead.
+	"""
+	import hashlib
+	import json
+
+	rules = json.dumps([PLANS, LOCKDOWN_MODULES, LOCKDOWN_WORKSPACES, LOCKDOWN_ROLES, POS_WORKSPACE], sort_keys=True)
+	return hashlib.sha1(rules.encode()).hexdigest()[:12]
+
+
 def _plan_fingerprint():
 	name = frappe.conf.get("rylix_plan") or ""
-	return f"{name}|{frappe.conf.get('rylix_max_users') or ''}"
+	return f"{name}|{frappe.conf.get('rylix_max_users') or ''}|{_rules_version()}"
 
 
 def ensure_plan_applied(*args, **kwargs):
