@@ -11,12 +11,17 @@ app_logo_url = "/assets/rylix_branding/images/rylix-logo.svg"
 app_include_css = "/assets/rylix_branding/css/rylix.css"
 web_include_css = "/assets/rylix_branding/css/rylix.css"
 
+# Rylix product logos for ERPNext / HR / CRM on the apps screen and in the app switcher
+override_whitelisted_methods = {"frappe.apps.get_apps": "rylix_branding.logos.get_apps"}
+extend_bootinfo = "rylix_branding.logos.extend_bootinfo"
+
 website_context = {
 	"favicon": "/assets/rylix_branding/images/rylix-favicon.svg",
 	"splash_image": "/assets/rylix_branding/images/rylix-logo.svg",
 }
 
-after_install = "rylix_branding.setup.apply_branding"
+# apply_plan at install too, so a site Press creates with `rylix_plan` in its config is limited from the start
+after_install = ["rylix_branding.setup.apply_branding", "rylix_branding.plans.apply_plan"]
 after_migrate = ["rylix_branding.setup.apply_branding", "rylix_branding.plans.apply_plan"]
 
 # Lebanese VAT is 11%; ERPNext's setup data seeds 10%
